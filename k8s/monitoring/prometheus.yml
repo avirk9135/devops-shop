@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  # The three microservices: every pod annotated prometheus.io/scrape=true
+  - job_name: app
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces: {names: [shop]}
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        regex: "true"
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: service
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+
+  # CPU and memory of every container, from the kubelet's built-in cAdvisor
+  - job_name: cadvisor
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      insecure_skip_verify: true # Minikube's kubelet certificate is self-signed
+    kubernetes_sd_configs:
+      - role: node
+
+  # Replicas, restarts, pod readiness and HPA status
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: ["kube-state-metrics:8080"]

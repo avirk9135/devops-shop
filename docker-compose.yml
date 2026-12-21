@@ -1,0 +1,40 @@
+# Runs the freshly built images for the functional tests.
+# IMAGE is "<dockerhub user>/shop" and TAG is the build number.
+name: shop-test
+networks:
+  default:
+    name: shop-test
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: shop, POSTGRES_PASSWORD: shop, POSTGRES_DB: shop}
+    volumes:
+      - ./k8s/app/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, shop]
+      interval: 2s
+      retries: 30
+  products:
+    image: ${IMAGE}-products:${TAG}
+    environment: &db {DATABASE_URL: "postgresql://shop:shop@db:5432/shop"}
+    depends_on:
+      db: {condition: service_healthy}
+  orders:
+    image: ${IMAGE}-orders:${TAG}
+    environment: *db
+    depends_on:
+      db: {condition: service_healthy}
+  frontend:
+    image: ${IMAGE}-frontend:${TAG}
+    depends_on: [products, orders]
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://localhost:5000/')"]
+      interval: 2s
+      retries: 30
+  selenium:
+    image: selenium/standalone-chrome:127.0
+    shm_size: 1g
+    healthcheck:
+      test: [CMD, curl, -sf, "http://localhost:4444/status"]
+      interval: 2s
+      retries: 30

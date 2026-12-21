@@ -1,0 +1,11 @@
+namespace: shop
+resources:
+  - namespace.yaml
+  - database.yaml
+  - products.yaml
+  - orders.yaml
+  - frontend.yaml
+  - hpa.yaml
+configMapGenerator:
+  - name: db-init
+    files: [init.sql]

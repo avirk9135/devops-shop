@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DevOps Shop</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #ddd; }
+    #message { background: #eef; padding: .75rem; }
+    input { width: 4rem; }
+  </style>
+</head>
+<body>
+  <h1>DevOps Shop</h1>
+  {% if message %}<p id="message">{{ message }}</p>{% endif %}
+
+  <h2>Products</h2>
+  <table id="products">
+    <tr><th>Name</th><th>Price</th><th>Stock</th><th></th></tr>
+    {% for p in products %}
+    <tr id="product-{{ p.id }}">
+      <td class="name">{{ p.name }}</td>
+      <td>${{ p.price }}</td>
+      <td class="stock">{{ p.stock }}</td>
+      <td>
+        <form method="post" action="/order">
+          <input type="hidden" name="product_id" value="{{ p.id }}">
+          <input type="number" name="quantity" value="1" min="1" aria-label="Quantity">
+          <button>Order</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Recent orders</h2>
+  <table id="orders">
+    <tr><th>#</th><th>Product</th><th>Quantity</th><th>Total</th></tr>
+    {% for o in orders %}
+    <tr class="order"><td>{{ o.id }}</td><td>{{ o.product }}</td><td>{{ o.quantity }}</td><td>${{ o.total }}</td></tr>
+    {% endfor %}
+  </table>
+  <footer><small>Version <span id="version">{{ version }}</span></small></footer>
+</body>
+</html>
